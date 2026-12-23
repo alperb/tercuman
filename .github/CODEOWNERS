@@ -1,0 +1,5 @@
+# Every change requires review from the project owner.
+* @alperb
+
+# Explicitly own repository configuration and CI.
+/.github/ @alperb
