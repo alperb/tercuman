@@ -33,6 +33,7 @@ each other.
 | [0022](./0022-ai-cost-ledger-limits-observability.md) | AI cost ledger, rate limits and tracing | Accepted |
 | [0023](./0023-integration-surfaces.md) | Integration surfaces and API parity | Accepted |
 | [0024](./0024-branch-naming-convention.md) | Branch names are `feature#<issue_id>_branch_name` | Accepted |
+| [0025](./0025-no-ai-co-author-attribution.md) | No AI co-author attribution in commits or PRs | Accepted |
 
 ## Template
 

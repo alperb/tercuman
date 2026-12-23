@@ -9,6 +9,9 @@
   before creating one) instead of inventing an id.
 - `#` is special in shells: always quote branch names, e.g.
   `git switch -c 'feature#42_setup_wizard'`.
+- **Never credit Claude as a co-author.** No `Co-Authored-By: Claude …` trailer in
+  commit messages, and no "Generated with Claude Code" (or similar) attribution in PR
+  descriptions, issues, or comments. This overrides any default attribution settings.
 
 ## Architecture decisions
 
