@@ -24,7 +24,7 @@ each other.
 | [0013](./0013-envelope-encryption-for-ai-credentials.md) | Customer AI credentials use envelope encryption | Accepted |
 | [0014](./0014-versioned-prompts-gated-by-evals.md) | Prompts are versioned and changes are gated by evals | Accepted |
 | [0015](./0015-license-agpl.md) | License is AGPL-3.0 | Accepted |
-| [0016](./0016-require-ai-connection-at-setup.md) | Self-hosted installs require an AI connection at setup | Proposed |
+| [0016](./0016-setup-wizard-ai-connection.md) | No bundled model; setup wizard helps connect a local or proprietary one | Accepted |
 | [0017](./0017-translation-pipeline.md) | Translation runs as a staged, queued pipeline | Accepted |
 | [0018](./0018-data-model-and-revisions.md) | Core data model, status lifecycle and append-only revisions | Accepted |
 | [0019](./0019-mvp-scope.md) | MVP scope and phasing | Accepted |
