@@ -32,6 +32,7 @@ each other.
 | [0021](./0021-embedding-portability.md) | Embeddings are tagged by model and rebuilt on change | Accepted |
 | [0022](./0022-ai-cost-ledger-limits-observability.md) | AI cost ledger, rate limits and tracing | Accepted |
 | [0023](./0023-integration-surfaces.md) | Integration surfaces and API parity | Accepted |
+| [0024](./0024-branch-naming-convention.md) | Branch names are `feature#<issue_id>_branch_name` | Accepted |
 
 ## Template
 
