@@ -3,15 +3,14 @@ package main
 import (
 	"context"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
+
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alperb/tercuman/internal/api"
 	"github.com/alperb/tercuman/internal/configuration"
-	"github.com/alperb/tercuman/internal/daemon"
 	"github.com/alperb/tercuman/internal/jobs"
 	"github.com/alperb/tercuman/internal/storage"
 )
@@ -50,14 +49,12 @@ func run() error {
 		return err
 	}
 
-	server := &http.Server{
-		Addr:              settings.APIAddress,
-		Handler:           api.NewServer(database, jobClient, logger).Handler(),
-		ReadHeaderTimeout: 10 * time.Second,
-	}
-
-	supervisor := daemon.NewSupervisor(logger, settings.ShutdownTimeout)
-	supervisor.Add(daemon.HTTPServer("http", server, settings.ShutdownTimeout/2), daemon.WithRestartLimit(5), daemon.Critical())
+	server := api.NewServer(database, jobClient, logger)
 	logger.Info("api listening", "address", settings.APIAddress)
-	return supervisor.Run(ctx)
+	// Listen returns once ctx is cancelled and in-flight requests have drained.
+	return server.Application().Listen(settings.APIAddress, fiber.ListenConfig{
+		GracefulContext:       ctx,
+		ShutdownTimeout:       settings.ShutdownTimeout,
+		DisableStartupMessage: true,
+	})
 }
