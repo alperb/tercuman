@@ -34,6 +34,8 @@ each other.
 | [0023](./0023-integration-surfaces.md) | Integration surfaces and API parity | Accepted |
 | [0024](./0024-branch-naming-convention.md) | Branch names are `feature#<issue_id>_branch_name` | Accepted |
 | [0025](./0025-no-ai-co-author-attribution.md) | No AI co-author attribution in commits or PRs | Accepted |
+| [0026](./0026-code-style-naming-and-comments.md) | Self-explanatory code: comments only when needed, no abbreviations, big-to-small names | Accepted |
+| [0032](./0032-small-reviewable-pull-requests.md) | Every change ships as a small, independently reviewable pull request | Accepted |
 
 ## Template
 
