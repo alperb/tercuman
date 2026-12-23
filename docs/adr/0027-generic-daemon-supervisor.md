@@ -5,7 +5,7 @@
 
 ## Context
 
-Both binaries run long-lived work: the HTTP server, the job queue consumer, health endpoints, and later periodic maintenance (stale translation sweeps, re-indexing, usage roll-ups). Without one shared model, each piece would reinvent startup, restarts, panic handling and graceful shutdown in its own way.
+The worker runs long-lived background work: the job queue consumer now, and later periodic maintenance (stale translation sweeps, re-indexing, usage roll-ups). Without one shared model, each piece would reinvent startup, restarts, panic handling and graceful shutdown in its own way.
 
 ## Decision
 
@@ -17,7 +17,9 @@ Both binaries run long-lived work: the HTTP server, the job queue consumer, heal
 - **Shutdown:** on SIGINT/SIGTERM every daemon's context is cancelled, and the supervisor waits up to a shared timeout.
 - **Health:** `Statuses()` and `IsHealthy()` expose each daemon's state.
 
-Ready-made daemons: `FromFunction`, `Periodic` (non-overlapping ticks, jitter, per-tick timeout; tick errors are logged, not fatal) and `HTTPServer` (graceful drain). `jobs.Daemon` wraps the River client. The `api` binary is a supervisor running the `http` daemon. The `worker` binary is a supervisor running `job-queue` and a `health` endpoint that reports every daemon's status.
+Ready-made daemons: `FromFunction` and `Periodic` (non-overlapping ticks, jitter, per-tick timeout; tick errors are logged, not fatal). `jobs.Daemon` wraps the River client. The `worker` binary is a supervisor running `job-queue`.
+
+**HTTP servers are not daemons.** The Fiber applications ([0030](./0030-http-api-conventions.md)) run directly from `main` with Fiber's own graceful shutdown (`ListenConfig.GracefulContext`). That covers the `api` binary and the worker's `/healthz`, which reports every daemon's status. The supervisor is for background work only.
 
 ## Alternatives considered
 
