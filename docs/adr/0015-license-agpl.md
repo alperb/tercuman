@@ -1,6 +1,6 @@
-# 0015. Relicense from GPL-3.0 to AGPL-3.0
+# 0015. License is AGPL-3.0
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-23
 
 ## Context
@@ -9,7 +9,7 @@ The repository is GPL-3.0, and the maintainer runs a hosted SaaS ([0010](./0010-
 
 ## Decision
 
-Proposed: switch to AGPL-3.0 before accepting outside contributions, while relicensing still only needs the maintainer's consent.
+Switch to AGPL-3.0 now, before accepting outside contributions, while relicensing still only needs the maintainer's consent. `LICENSE` is replaced with the official AGPL-3.0 text, and SaaS users of a modified version must be offered its source (AGPL section 13).
 
 ## Alternatives considered
 
