@@ -25,6 +25,8 @@ func (server *Server) Handler() http.Handler {
 	router := http.NewServeMux()
 	router.HandleFunc("GET /healthz", server.handleHealth)
 	router.HandleFunc("GET /readyz", server.handleReadiness)
+	server.registerOrganizationRoutes(router)
+	server.registerProjectRoutes(router)
 	return withRequestID(server.withRequestLogging(server.withRecovery(router)))
 }
 
