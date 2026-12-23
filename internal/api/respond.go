@@ -1,12 +1,13 @@
 package api
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/middleware/requestid"
 	"github.com/google/uuid"
 
 	"github.com/alperb/tercuman/internal/domain"
@@ -22,47 +23,65 @@ type bodyError struct {
 	} `json:"error"`
 }
 
-func writeJSON(writer http.ResponseWriter, status int, value any) {
-	writer.Header().Set("Content-Type", "application/json")
-	writer.WriteHeader(status)
-	_ = json.NewEncoder(writer).Encode(value)
-}
-
-func writeError(writer http.ResponseWriter, status int, code, message string) {
+// handleError is the single place where errors become responses. Internal
+// errors are logged and returned without detail.
+func (server *Server) handleError(fiberContext fiber.Ctx, err error) error {
+	status, code, message := describeError(err)
+	if status == fiber.StatusInternalServerError {
+		server.logger.Error("request failed", "error", err, "request_id", requestid.FromContext(fiberContext))
+	}
 	var body bodyError
 	body.Error.Code = code
 	body.Error.Message = message
-	writeJSON(writer, status, body)
+	return fiberContext.Status(status).JSON(body)
 }
 
-// writeStorageError hides internal error details from clients and logs them instead.
-func (server *Server) writeStorageError(writer http.ResponseWriter, request *http.Request, err error) {
+func describeError(err error) (status int, code, message string) {
+	var fiberError *fiber.Error
 	switch {
 	case errors.Is(err, domain.ErrorValidation):
-		writeError(writer, http.StatusUnprocessableEntity, "validation_failed", err.Error())
+		return fiber.StatusUnprocessableEntity, "validation_failed", err.Error()
 	case errors.Is(err, storage.ErrorNotFound):
-		writeError(writer, http.StatusNotFound, "not_found", "resource not found")
+		return fiber.StatusNotFound, "not_found", "resource not found"
 	case errors.Is(err, storage.ErrorConflict):
-		writeError(writer, http.StatusConflict, "conflict", "resource already exists")
+		return fiber.StatusConflict, "conflict", "resource already exists"
 	case errors.Is(err, storage.ErrorInvalid):
-		writeError(writer, http.StatusUnprocessableEntity, "invalid", "request violates a data constraint")
-	default:
-		server.logger.Error("request failed", "error", err, "request_id", requestIDFromContext(request.Context()))
-		writeError(writer, http.StatusInternalServerError, "internal", "internal server error")
+		return fiber.StatusUnprocessableEntity, "invalid", "request violates a data constraint"
+	case errors.As(err, &fiberError):
+		return fiberError.Code, describeStatusCode(fiberError.Code), fiberError.Message
 	}
+	return fiber.StatusInternalServerError, "internal", "internal server error"
 }
 
-func decodeJSON(request *http.Request, destination any) error {
-	decoder := json.NewDecoder(io.LimitReader(request.Body, requestBodyLimit))
+func describeStatusCode(status int) string {
+	switch status {
+	case fiber.StatusNotFound:
+		return "not_found"
+	case fiber.StatusMethodNotAllowed:
+		return "method_not_allowed"
+	case fiber.StatusRequestEntityTooLarge:
+		return "request_too_large"
+	case fiber.StatusServiceUnavailable:
+		return "unavailable"
+	}
+	return "http_error"
+}
+
+func decodeJSONStrictly(data []byte, destination any) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
 	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(destination); err != nil {
+	return decoder.Decode(destination)
+}
+
+func bindJSON(fiberContext fiber.Ctx, destination any) error {
+	if err := fiberContext.Bind().JSON(destination); err != nil {
 		return fmt.Errorf("%w: invalid JSON body: %v", domain.ErrorValidation, err)
 	}
 	return nil
 }
 
-func parsePathID(request *http.Request, name string) (uuid.UUID, error) {
-	id, err := uuid.Parse(request.PathValue(name))
+func parsePathID(fiberContext fiber.Ctx, name string) (uuid.UUID, error) {
+	id, err := uuid.Parse(fiberContext.Params(name))
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("%w: %s must be a UUID", domain.ErrorValidation, name)
 	}

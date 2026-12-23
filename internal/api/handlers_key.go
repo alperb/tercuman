@@ -2,18 +2,19 @@ package api
 
 import (
 	"fmt"
-	"net/http"
 	"strings"
+
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alperb/tercuman/internal/domain"
 	"github.com/alperb/tercuman/internal/jobs"
 	"github.com/alperb/tercuman/internal/storage"
 )
 
-func (server *Server) registerKeyRoutes(router *http.ServeMux) {
-	router.HandleFunc("POST /v1/organizations/{organization}/projects/{project}/keys", server.handleKeyCreate)
-	router.HandleFunc("GET /v1/organizations/{organization}/projects/{project}/keys", server.handleKeyList)
-	router.HandleFunc("GET /v1/organizations/{organization}/projects/{project}/keys/{key}/translations", server.handleTranslationList)
+func (server *Server) registerKeyRoutes() {
+	server.application.Post("/v1/organizations/:organization/projects/:project/keys", server.handleKeyCreate)
+	server.application.Get("/v1/organizations/:organization/projects/:project/keys", server.handleKeyList)
+	server.application.Get("/v1/organizations/:organization/projects/:project/keys/:key/translations", server.handleTranslationList)
 }
 
 type requestKeyCreate struct {
@@ -24,27 +25,24 @@ type requestKeyCreate struct {
 	SourceValue   *string `json:"source_value"`
 }
 
-func (server *Server) handleKeyCreate(writer http.ResponseWriter, request *http.Request) {
-	organizationID, projectID, err := parseOrganizationAndProjectIDs(request)
+func (server *Server) handleKeyCreate(fiberContext fiber.Ctx) error {
+	organizationID, projectID, err := parseOrganizationAndProjectIDs(fiberContext)
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
 	var body requestKeyCreate
-	if err := decodeJSON(request, &body); err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+	if err := bindJSON(fiberContext, &body); err != nil {
+		return err
 	}
 	if strings.TrimSpace(body.Name) == "" {
-		server.writeStorageError(writer, request, fmt.Errorf("%w: name is required", domain.ErrorValidation))
-		return
+		return fmt.Errorf("%w: name is required", domain.ErrorValidation)
 	}
 
 	key := domain.Key{
 		ID: domain.NewID(), ProjectID: projectID, Namespace: body.Namespace, Name: body.Name,
 		Description: body.Description, MaximumLength: body.MaximumLength,
 	}
-	ctx := request.Context()
+	ctx := fiberContext.Context()
 	err = server.database.InOrganization(ctx, organizationID, func(transaction *storage.Transaction) error {
 		project, err := transaction.Projects().GetByID(ctx, projectID)
 		if err != nil {
@@ -63,56 +61,52 @@ func (server *Server) handleKeyCreate(writer http.ResponseWriter, request *http.
 			jobs.ArgumentsKeyCreated{OrganizationID: organizationID, KeyID: key.ID})
 	})
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
-	writeJSON(writer, http.StatusCreated, key)
+	return fiberContext.Status(fiber.StatusCreated).JSON(key)
 }
 
-func (server *Server) handleKeyList(writer http.ResponseWriter, request *http.Request) {
-	organizationID, projectID, err := parseOrganizationAndProjectIDs(request)
+func (server *Server) handleKeyList(fiberContext fiber.Ctx) error {
+	organizationID, projectID, err := parseOrganizationAndProjectIDs(fiberContext)
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
+	ctx := fiberContext.Context()
 	var keys []domain.Key
-	err = server.database.InOrganization(request.Context(), organizationID, func(transaction *storage.Transaction) error {
-		keys, err = transaction.Keys().ListByProjectID(request.Context(), projectID)
+	err = server.database.InOrganization(ctx, organizationID, func(transaction *storage.Transaction) error {
+		keys, err = transaction.Keys().ListByProjectID(ctx, projectID)
 		return err
 	})
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
-	writeJSON(writer, http.StatusOK, map[string]any{"keys": keys})
+	return fiberContext.JSON(fiber.Map{"keys": keys})
 }
 
-func (server *Server) handleTranslationList(writer http.ResponseWriter, request *http.Request) {
-	organizationID, projectID, err := parseOrganizationAndProjectIDs(request)
+func (server *Server) handleTranslationList(fiberContext fiber.Ctx) error {
+	organizationID, projectID, err := parseOrganizationAndProjectIDs(fiberContext)
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
-	keyID, err := parsePathID(request, "key")
+	keyID, err := parsePathID(fiberContext, "key")
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
+	ctx := fiberContext.Context()
 	var translations []domain.Translation
-	err = server.database.InOrganization(request.Context(), organizationID, func(transaction *storage.Transaction) error {
-		key, err := transaction.Keys().GetByID(request.Context(), keyID)
+	err = server.database.InOrganization(ctx, organizationID, func(transaction *storage.Transaction) error {
+		key, err := transaction.Keys().GetByID(ctx, keyID)
 		if err != nil {
 			return err
 		}
 		if key.ProjectID != projectID {
 			return storage.ErrorNotFound
 		}
-		translations, err = transaction.Translations().ListByKeyID(request.Context(), keyID)
+		translations, err = transaction.Translations().ListByKeyID(ctx, keyID)
 		return err
 	})
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
-	writeJSON(writer, http.StatusOK, map[string]any{"translations": translations})
+	return fiberContext.JSON(fiber.Map{"translations": translations})
 }

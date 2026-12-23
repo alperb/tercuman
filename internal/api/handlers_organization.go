@@ -1,15 +1,15 @@
 package api
 
 import (
-	"net/http"
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alperb/tercuman/internal/domain"
 	"github.com/alperb/tercuman/internal/storage"
 )
 
-func (server *Server) registerOrganizationRoutes(router *http.ServeMux) {
-	router.HandleFunc("POST /v1/organizations", server.handleOrganizationCreate)
-	router.HandleFunc("GET /v1/organizations/{organization}", server.handleOrganizationGet)
+func (server *Server) registerOrganizationRoutes() {
+	server.application.Post("/v1/organizations", server.handleOrganizationCreate)
+	server.application.Get("/v1/organizations/:organization", server.handleOrganizationGet)
 }
 
 type requestOrganizationCreate struct {
@@ -17,44 +17,41 @@ type requestOrganizationCreate struct {
 	Name string `json:"name"`
 }
 
-func (server *Server) handleOrganizationCreate(writer http.ResponseWriter, request *http.Request) {
+func (server *Server) handleOrganizationCreate(fiberContext fiber.Ctx) error {
 	var body requestOrganizationCreate
-	if err := decodeJSON(request, &body); err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+	if err := bindJSON(fiberContext, &body); err != nil {
+		return err
 	}
 	if err := findFirstError(domain.ValidateSlug(body.Slug), domain.ValidateName(body.Name)); err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
 
+	ctx := fiberContext.Context()
 	organization := domain.Organization{ID: domain.NewID(), Slug: body.Slug, Name: body.Name}
-	err := server.database.InOrganization(request.Context(), organization.ID, func(transaction *storage.Transaction) error {
-		return transaction.Organizations().Create(request.Context(), &organization)
+	err := server.database.InOrganization(ctx, organization.ID, func(transaction *storage.Transaction) error {
+		return transaction.Organizations().Create(ctx, &organization)
 	})
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
-	writeJSON(writer, http.StatusCreated, organization)
+	return fiberContext.Status(fiber.StatusCreated).JSON(organization)
 }
 
-func (server *Server) handleOrganizationGet(writer http.ResponseWriter, request *http.Request) {
-	organizationID, err := parsePathID(request, "organization")
+func (server *Server) handleOrganizationGet(fiberContext fiber.Ctx) error {
+	organizationID, err := parsePathID(fiberContext, "organization")
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
+	ctx := fiberContext.Context()
 	var organization domain.Organization
-	err = server.database.InOrganization(request.Context(), organizationID, func(transaction *storage.Transaction) error {
-		organization, err = transaction.Organizations().Get(request.Context())
+	err = server.database.InOrganization(ctx, organizationID, func(transaction *storage.Transaction) error {
+		organization, err = transaction.Organizations().Get(ctx)
 		return err
 	})
 	if err != nil {
-		server.writeStorageError(writer, request, err)
-		return
+		return err
 	}
-	writeJSON(writer, http.StatusOK, organization)
+	return fiberContext.JSON(organization)
 }
 
 func findFirstError(candidates ...error) error {
