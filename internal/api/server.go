@@ -27,6 +27,7 @@ func (server *Server) Handler() http.Handler {
 	router.HandleFunc("GET /readyz", server.handleReadiness)
 	server.registerOrganizationRoutes(router)
 	server.registerProjectRoutes(router)
+	server.registerKeyRoutes(router)
 	return withRequestID(server.withRequestLogging(server.withRecovery(router)))
 }
 
