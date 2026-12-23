@@ -27,7 +27,7 @@ each other.
 | [0016](./0016-setup-wizard-ai-connection.md) | No bundled model; setup wizard helps connect a local or proprietary one | Accepted |
 | [0017](./0017-translation-pipeline.md) | Translation runs as a staged, queued pipeline | Accepted |
 | [0018](./0018-data-model-and-revisions.md) | Core data model, status lifecycle and append-only revisions | Accepted |
-| [0019](./0019-mvp-scope.md) | MVP scope and phasing | Accepted |
+| [0019](./0019-mvp-scope.md) | MVP scope and phasing | Accepted (amended by 0029) |
 | [0020](./0020-file-formats.md) | Supported file formats and their priority | Accepted |
 | [0021](./0021-embedding-portability.md) | Embeddings are tagged by model and rebuilt on change | Accepted |
 | [0022](./0022-ai-cost-ledger-limits-observability.md) | AI cost ledger, rate limits and tracing | Accepted |
@@ -37,6 +37,8 @@ each other.
 | [0026](./0026-code-style-naming-and-comments.md) | Self-explanatory code: comments only when needed, no abbreviations, big-to-small names | Accepted |
 | [0027](./0027-generic-daemon-supervisor.md) | Every background process is a supervised daemon | Accepted |
 | [0028](./0028-gorm-data-access-sql-migrations.md) | Data access through GORM; schema through versioned SQL migrations | Accepted |
+| [0029](./0029-defer-cli.md) | The CLI is deferred until after the API and workers | Accepted |
+| [0030](./0030-http-api-conventions.md) | HTTP API conventions | Accepted |
 | [0031](./0031-continuous-integration.md) | CI runs every test against a real Postgres | Accepted |
 | [0032](./0032-small-reviewable-pull-requests.md) | Every change ships as a small, independently reviewable pull request | Accepted |
 
