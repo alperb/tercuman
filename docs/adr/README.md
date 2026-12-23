@@ -36,6 +36,7 @@ each other.
 | [0025](./0025-no-ai-co-author-attribution.md) | No AI co-author attribution in commits or PRs | Accepted |
 | [0026](./0026-code-style-naming-and-comments.md) | Self-explanatory code: comments only when needed, no abbreviations, big-to-small names | Accepted |
 | [0027](./0027-generic-daemon-supervisor.md) | Every background process is a supervised daemon | Accepted |
+| [0028](./0028-gorm-data-access-sql-migrations.md) | Data access through GORM; schema through versioned SQL migrations | Accepted |
 | [0031](./0031-continuous-integration.md) | CI runs every test against a real Postgres | Accepted |
 | [0032](./0032-small-reviewable-pull-requests.md) | Every change ships as a small, independently reviewable pull request | Accepted |
 
