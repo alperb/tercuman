@@ -2,13 +2,14 @@ package main
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/gofiber/fiber/v3"
 
 	"github.com/alperb/tercuman/internal/configuration"
 	"github.com/alperb/tercuman/internal/daemon"
@@ -30,8 +31,10 @@ func run() error {
 	}
 	logger := settings.Logger().With("service", "worker")
 
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	signalContext, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	ctx, cancel := context.WithCancelCause(signalContext)
+	defer cancel(nil)
 
 	database, err := storage.Open(ctx, settings.DatabaseURL, logger)
 	if err != nil {
@@ -56,26 +59,36 @@ func run() error {
 	// process and the orchestrator restarts it.
 	supervisor.Add(jobs.Daemon("job-queue", worker.Client, settings.ShutdownTimeout*2/3),
 		daemon.WithRestartPolicy(daemon.RestartPolicyNever), daemon.Critical())
-	supervisor.Add(daemon.HTTPServer("health", &http.Server{
-		Addr:              settings.WorkerHealthAddress,
-		Handler:           newHealthHandler(supervisor),
-		ReadHeaderTimeout: 5 * time.Second,
-	}, 5*time.Second), daemon.WithRestartLimit(5))
+
+	healthStopped := make(chan error, 1)
+	go func() {
+		err := newHealthApplication(supervisor).Listen(settings.WorkerHealthAddress, fiber.ListenConfig{
+			GracefulContext:       ctx,
+			ShutdownTimeout:       5 * time.Second,
+			DisableStartupMessage: true,
+		})
+		// A health server that can't serve takes the worker down with it, so
+		// the orchestrator never sees a worker it can't probe.
+		if err != nil {
+			cancel(err)
+		}
+		healthStopped <- err
+	}()
 
 	logger.Info("worker started", "concurrency", settings.WorkerConcurrency, "health_address", settings.WorkerHealthAddress)
-	return supervisor.Run(ctx)
+	supervisorError := supervisor.Run(ctx)
+	cancel(nil)
+	return errors.Join(supervisorError, <-healthStopped)
 }
 
-func newHealthHandler(supervisor *daemon.Supervisor) http.Handler {
-	router := http.NewServeMux()
-	router.HandleFunc("GET /healthz", func(writer http.ResponseWriter, request *http.Request) {
-		status := http.StatusOK
+func newHealthApplication(supervisor *daemon.Supervisor) *fiber.App {
+	application := fiber.New()
+	application.Get("/healthz", func(fiberContext fiber.Ctx) error {
+		status := fiber.StatusOK
 		if !supervisor.IsHealthy() {
-			status = http.StatusServiceUnavailable
+			status = fiber.StatusServiceUnavailable
 		}
-		writer.Header().Set("Content-Type", "application/json")
-		writer.WriteHeader(status)
-		_ = json.NewEncoder(writer).Encode(map[string]any{"daemons": supervisor.Statuses()})
+		return fiberContext.Status(status).JSON(fiber.Map{"daemons": supervisor.Statuses()})
 	})
-	return router
+	return application
 }
