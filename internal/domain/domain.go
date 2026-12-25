@@ -139,3 +139,32 @@ func (project Project) Validate() error {
 	}
 	return errors.Join(problems...)
 }
+
+func (key Key) Validate() error {
+	var problems []error
+	if strings.TrimSpace(key.Name) == "" || len(key.Name) > 500 {
+		problems = append(problems, fmt.Errorf("%w: key name must be 1 to 500 characters", ErrorValidation))
+	}
+	if key.MaximumLength != nil && *key.MaximumLength <= 0 {
+		problems = append(problems, fmt.Errorf("%w: maximum length must be positive", ErrorValidation))
+	}
+	return errors.Join(problems...)
+}
+
+func (status TranslationStatus) Validate() error {
+	switch status {
+	case TranslationStatusMissing, TranslationStatusAIDraft, TranslationStatusNeedsReview,
+		TranslationStatusApproved, TranslationStatusRejected, TranslationStatusStale:
+		return nil
+	}
+	return fmt.Errorf("%w: unknown translation status %q", ErrorValidation, status)
+}
+
+func (provenance TranslationProvenance) Validate() error {
+	switch provenance {
+	case TranslationProvenanceAI, TranslationProvenanceHuman, TranslationProvenanceTranslationMemory,
+		TranslationProvenanceImport, TranslationProvenanceMachineTranslation:
+		return nil
+	}
+	return fmt.Errorf("%w: unknown translation provenance %q", ErrorValidation, provenance)
+}
