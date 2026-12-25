@@ -58,3 +58,43 @@ func TestProjectValidate(t *testing.T) {
 		})
 	}
 }
+
+func TestKeyValidate(t *testing.T) {
+	zero, positive := 0, 80
+	testCases := []struct {
+		name    string
+		key     Key
+		isValid bool
+	}{
+		{"valid", Key{Name: "title"}, true},
+		{"valid with maximum length", Key{Name: "title", MaximumLength: &positive}, true},
+		{"blank name", Key{Name: " "}, false},
+		{"zero maximum length", Key{Name: "title", MaximumLength: &zero}, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := testCase.key.Validate()
+			if testCase.isValid && err != nil {
+				t.Fatalf("Validate = %v, want nil", err)
+			}
+			if !testCase.isValid && !errors.Is(err, ErrorValidation) {
+				t.Fatalf("Validate = %v, want ErrorValidation", err)
+			}
+		})
+	}
+}
+
+func TestTranslationEnumsValidate(t *testing.T) {
+	if err := TranslationStatusApproved.Validate(); err != nil {
+		t.Fatalf("approved status = %v, want nil", err)
+	}
+	if err := TranslationStatus("done").Validate(); !errors.Is(err, ErrorValidation) {
+		t.Fatalf("unknown status = %v, want ErrorValidation", err)
+	}
+	if err := TranslationProvenanceHuman.Validate(); err != nil {
+		t.Fatalf("human provenance = %v, want nil", err)
+	}
+	if err := TranslationProvenance("guess").Validate(); !errors.Is(err, ErrorValidation) {
+		t.Fatalf("unknown provenance = %v, want ErrorValidation", err)
+	}
+}
