@@ -51,6 +51,9 @@ func (transaction *Transaction) Projects() RepositoryProject {
 type RepositoryProject struct{ transaction *Transaction }
 
 func (repository RepositoryProject) Create(ctx context.Context, project *domain.Project) error {
+	if err := project.Validate(); err != nil {
+		return err
+	}
 	model := modelProject{
 		ID: project.ID, OrganizationID: repository.transaction.organizationID,
 		Slug: project.Slug, Name: project.Name, SourceLocale: project.SourceLocale,

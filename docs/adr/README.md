@@ -41,6 +41,7 @@ each other.
 | [0030](./0030-http-api-conventions.md) | HTTP API conventions | Accepted |
 | [0031](./0031-continuous-integration.md) | CI runs every test against a real Postgres | Accepted |
 | [0032](./0032-small-reviewable-pull-requests.md) | Every change ships as a small, independently reviewable pull request | Accepted |
+| [0033](./0033-validation-in-code.md) | Value rules are asserted in code, not in the database | Accepted |
 
 ## Template
 

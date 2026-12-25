@@ -79,3 +79,30 @@ func TestTranslationsLifecycle(t *testing.T) {
 		t.Fatalf("InOrganization: %v", err)
 	}
 }
+
+func TestKeyAndTranslationRepositoriesRejectInvalidValues(t *testing.T) {
+	database := openTestDatabase(t)
+	ctx := context.Background()
+	organization := createTestOrganization(t, database)
+	project := createTestProject(t, database, organization.ID)
+
+	invalidKey := domain.Key{ID: domain.NewID(), ProjectID: project.ID, Name: ""}
+	err := database.InOrganization(ctx, organization.ID, func(transaction *storage.Transaction) error {
+		return transaction.Keys().Create(ctx, &invalidKey)
+	})
+	if !errors.Is(err, domain.ErrorValidation) {
+		t.Fatalf("invalid key = %v, want ErrorValidation", err)
+	}
+
+	err = database.InOrganization(ctx, organization.ID, func(transaction *storage.Transaction) error {
+		key := domain.Key{ID: domain.NewID(), ProjectID: project.ID, Name: "title"}
+		if err := transaction.Keys().Create(ctx, &key); err != nil {
+			return err
+		}
+		return transaction.Translations().SetValue(ctx, key.ID, "en", "Welcome",
+			domain.TranslationStatus("done"), domain.TranslationProvenanceHuman, nil)
+	})
+	if !errors.Is(err, domain.ErrorValidation) {
+		t.Fatalf("unknown translation status = %v, want ErrorValidation", err)
+	}
+}

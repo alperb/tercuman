@@ -103,3 +103,68 @@ func NormalizeLocale(locale string) (string, error) {
 	}
 	return tag.String(), nil
 }
+
+// validateCanonicalLocale accepts only the form NormalizeLocale produces, so
+// equal locales are always stored as equal strings.
+func validateCanonicalLocale(locale string) error {
+	normalized, err := NormalizeLocale(locale)
+	if err != nil {
+		return err
+	}
+	if normalized != locale {
+		return fmt.Errorf("%w: locale %q must be in canonical form %q", ErrorValidation, locale, normalized)
+	}
+	return nil
+}
+
+// Value rules live here rather than in the database (ADR 0033); repositories
+// call Validate before every write.
+
+func (organization Organization) Validate() error {
+	return errors.Join(ValidateSlug(organization.Slug), ValidateName(organization.Name))
+}
+
+func (project Project) Validate() error {
+	problems := []error{ValidateSlug(project.Slug), ValidateName(project.Name), validateCanonicalLocale(project.SourceLocale)}
+	seenLocales := map[string]bool{}
+	for _, locale := range project.TargetLocales {
+		problems = append(problems, validateCanonicalLocale(locale))
+		if locale == project.SourceLocale {
+			problems = append(problems, fmt.Errorf("%w: target locale %s is the source locale", ErrorValidation, locale))
+		}
+		if seenLocales[locale] {
+			problems = append(problems, fmt.Errorf("%w: target locale %s is listed twice", ErrorValidation, locale))
+		}
+		seenLocales[locale] = true
+	}
+	return errors.Join(problems...)
+}
+
+func (key Key) Validate() error {
+	var problems []error
+	if strings.TrimSpace(key.Name) == "" || len(key.Name) > 500 {
+		problems = append(problems, fmt.Errorf("%w: key name must be 1 to 500 characters", ErrorValidation))
+	}
+	if key.MaximumLength != nil && *key.MaximumLength <= 0 {
+		problems = append(problems, fmt.Errorf("%w: maximum length must be positive", ErrorValidation))
+	}
+	return errors.Join(problems...)
+}
+
+func (status TranslationStatus) Validate() error {
+	switch status {
+	case TranslationStatusMissing, TranslationStatusAIDraft, TranslationStatusNeedsReview,
+		TranslationStatusApproved, TranslationStatusRejected, TranslationStatusStale:
+		return nil
+	}
+	return fmt.Errorf("%w: unknown translation status %q", ErrorValidation, status)
+}
+
+func (provenance TranslationProvenance) Validate() error {
+	switch provenance {
+	case TranslationProvenanceAI, TranslationProvenanceHuman, TranslationProvenanceTranslationMemory,
+		TranslationProvenanceImport, TranslationProvenanceMachineTranslation:
+		return nil
+	}
+	return fmt.Errorf("%w: unknown translation provenance %q", ErrorValidation, provenance)
+}
