@@ -34,6 +34,8 @@ func NewServer(database *storage.Database, jobClient *jobs.ClientInsert, logger 
 	)
 	server.application.Get("/healthz", server.handleHealth)
 	server.application.Get("/readyz", server.handleReadiness)
+	server.registerOrganizationRoutes()
+	server.registerProjectRoutes()
 	return server
 }
 
