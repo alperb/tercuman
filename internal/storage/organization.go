@@ -29,6 +29,9 @@ func (transaction *Transaction) Organizations() RepositoryOrganization {
 type RepositoryOrganization struct{ transaction *Transaction }
 
 func (repository RepositoryOrganization) Create(ctx context.Context, organization *domain.Organization) error {
+	if err := organization.Validate(); err != nil {
+		return err
+	}
 	model := modelOrganization{ID: organization.ID, Slug: organization.Slug, Name: organization.Name}
 	if err := repository.transaction.gorm.WithContext(ctx).Create(&model).Error; err != nil {
 		return translateError(err)
