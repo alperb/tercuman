@@ -36,6 +36,7 @@ func NewServer(database *storage.Database, jobClient *jobs.ClientInsert, logger 
 	server.application.Get("/readyz", server.handleReadiness)
 	server.registerOrganizationRoutes()
 	server.registerProjectRoutes()
+	server.registerKeyRoutes()
 	return server
 }
 
