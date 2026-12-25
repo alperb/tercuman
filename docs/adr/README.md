@@ -39,6 +39,7 @@ each other.
 | [0028](./0028-gorm-data-access-sql-migrations.md) | Data access through GORM; schema through versioned SQL migrations | Accepted |
 | [0031](./0031-continuous-integration.md) | CI runs every test against a real Postgres | Accepted |
 | [0032](./0032-small-reviewable-pull-requests.md) | Every change ships as a small, independently reviewable pull request | Accepted |
+| [0033](./0033-validation-in-code.md) | Value rules are asserted in code, not in the database | Accepted |
 
 ## Template
 

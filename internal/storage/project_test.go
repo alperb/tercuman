@@ -101,3 +101,26 @@ func TestProjectSlugConflict(t *testing.T) {
 		t.Fatalf("duplicate slug = %v, want ErrorConflict", err)
 	}
 }
+
+func TestRepositoriesRejectInvalidValuesBeforeWriting(t *testing.T) {
+	database := openTestDatabase(t)
+	ctx := context.Background()
+
+	organizationID := domain.NewID()
+	invalidOrganization := domain.Organization{ID: organizationID, Slug: "Not Valid", Name: "Acme"}
+	err := database.InOrganization(ctx, organizationID, func(transaction *storage.Transaction) error {
+		return transaction.Organizations().Create(ctx, &invalidOrganization)
+	})
+	if !errors.Is(err, domain.ErrorValidation) {
+		t.Fatalf("invalid organization = %v, want ErrorValidation", err)
+	}
+
+	organization := createTestOrganization(t, database)
+	invalidProject := domain.Project{ID: domain.NewID(), Slug: "web", Name: "Web", SourceLocale: "en", TargetLocales: []string{"en"}}
+	err = database.InOrganization(ctx, organization.ID, func(transaction *storage.Transaction) error {
+		return transaction.Projects().Create(ctx, &invalidProject)
+	})
+	if !errors.Is(err, domain.ErrorValidation) {
+		t.Fatalf("invalid project = %v, want ErrorValidation", err)
+	}
+}
