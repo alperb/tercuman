@@ -1,5 +1,8 @@
 -- Child tables reference their parent through a composite (organization_id, id)
 -- foreign key, so a row can never point at another tenant's data, even through a bug.
+--
+-- Value rules (formats, lengths, allowed statuses) are asserted in Go, not here
+-- (ADR 0033); the schema only holds structure, keys and tenant isolation.
 
 CREATE FUNCTION tenant_organization_id() RETURNS uuid
 LANGUAGE sql STABLE AS $$
@@ -8,16 +11,16 @@ $$;
 
 CREATE TABLE organizations (
     id         uuid PRIMARY KEY,
-    slug       text NOT NULL UNIQUE CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-    name       text NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+    slug       text NOT NULL UNIQUE,
+    name       text NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE projects (
     id              uuid PRIMARY KEY,
     organization_id uuid NOT NULL REFERENCES organizations (id) ON DELETE CASCADE,
-    slug            text NOT NULL CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-    name            text NOT NULL CHECK (length(name) BETWEEN 1 AND 200),
+    slug            text NOT NULL,
+    name            text NOT NULL,
     source_locale   text NOT NULL,
     created_at      timestamptz NOT NULL DEFAULT now(),
     UNIQUE (organization_id, slug),
@@ -38,9 +41,9 @@ CREATE TABLE keys (
     organization_id uuid NOT NULL,
     project_id      uuid NOT NULL,
     namespace       text NOT NULL DEFAULT '',
-    name            text NOT NULL CHECK (length(name) BETWEEN 1 AND 500),
+    name            text NOT NULL,
     description     text NOT NULL DEFAULT '',
-    maximum_length  integer CHECK (maximum_length > 0),
+    maximum_length  integer,
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
     UNIQUE (project_id, namespace, name),
@@ -53,8 +56,7 @@ CREATE TABLE translations (
     organization_id     uuid NOT NULL,
     key_id              uuid NOT NULL,
     locale              text NOT NULL,
-    status              text NOT NULL CHECK (status IN
-                          ('missing', 'ai_draft', 'needs_review', 'approved', 'rejected', 'stale')),
+    status              text NOT NULL,
     current_revision_id uuid,
     updated_at          timestamptz NOT NULL DEFAULT now(),
     UNIQUE (key_id, locale),
@@ -67,7 +69,7 @@ CREATE TABLE translation_revisions (
     organization_id uuid NOT NULL,
     translation_id  uuid NOT NULL,
     value           text NOT NULL,
-    provenance      text NOT NULL CHECK (provenance IN ('ai', 'human', 'translation_memory', 'import', 'machine_translation')),
+    provenance      text NOT NULL,
     author          text,
     created_at      timestamptz NOT NULL DEFAULT now(),
     UNIQUE (organization_id, id),
