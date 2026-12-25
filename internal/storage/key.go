@@ -45,6 +45,9 @@ func (transaction *Transaction) Keys() RepositoryKey {
 type RepositoryKey struct{ transaction *Transaction }
 
 func (repository RepositoryKey) Create(ctx context.Context, key *domain.Key) error {
+	if err := key.Validate(); err != nil {
+		return err
+	}
 	key.OrganizationID = repository.transaction.organizationID
 	model := modelKeyFromDomain(*key)
 	if err := repository.transaction.gorm.WithContext(ctx).Create(&model).Error; err != nil {

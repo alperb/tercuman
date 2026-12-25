@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"time"
 
@@ -58,6 +59,9 @@ type RepositoryTranslation struct{ transaction *Transaction }
 // creating the translation for (keyID, locale) if it doesn't exist yet.
 func (repository RepositoryTranslation) SetValue(ctx context.Context, keyID uuid.UUID, locale, value string,
 	status domain.TranslationStatus, provenance domain.TranslationProvenance, author *string) error {
+	if err := errors.Join(status.Validate(), provenance.Validate()); err != nil {
+		return err
+	}
 	database := repository.transaction.gorm.WithContext(ctx)
 	organizationID := repository.transaction.organizationID
 
